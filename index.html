@@ -130,7 +130,7 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 .urow button.ok{background:var(--green);color:#fff}
 .urow button.no{color:var(--red)}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px max(8px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 6px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(8px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 6px)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;font-size:12px;font-weight:600;color:var(--mute);border-radius:12px;position:relative}
 .tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current=page]{color:var(--ink)}
@@ -161,10 +161,64 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 .inl button{flex:none;height:50px;padding:0 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700}
 .msg2{font-size:14px;margin-top:8px;min-height:1.2em;font-weight:600}
 .h1{font-size:30px;font-weight:800;line-height:1.05;margin:4px 0 0}
+
+.quick{background:var(--green);color:#fff;border-radius:18px;padding:16px 16px 14px;margin-top:4px}
+.quick .ql{color:#fff;opacity:.9;margin:0 0 4px;font-size:14px}
+.money{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid rgba(255,255,255,.45);padding-bottom:4px}
+.money span{font-size:26px;font-weight:800}
+.money input{background:none;border:0;color:#fff;font-size:44px;font-weight:800;height:60px;padding:0;border-radius:0}
+.money input::placeholder{color:rgba(255,255,255,.55)}
+.quick #gdesc{margin-top:12px;background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.quick #gdesc::placeholder{color:rgba(255,255,255,.7)}
+.quick label{color:#fff;opacity:.9}
+.quick .chips{margin-top:10px}
+.quick .chips button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.quick .chips button[aria-pressed=true]{background:#fff;color:#00754b}
+.quick .sw{background:rgba(255,255,255,.16);color:#fff;margin-top:10px}
+.quick .sw small,.quick .hint{color:rgba(255,255,255,.85)}
+.quick .sw[aria-pressed=true] .tg{background:#04140d}
+.grow{display:flex;gap:10px;margin-top:14px}
+.grow input{flex:0 0 42%;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;color-scheme:dark}
+.grow .save{flex:1;height:50px;border-radius:14px;background:#04140d;color:#fff;font-weight:800;font-size:17px}
+.quick .err{color:#fff;font-weight:700}
+.gsum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.gsum div{background:var(--card);border-radius:14px;padding:12px 14px}
+.gsum b{display:block;font-size:22px;font-weight:800;white-space:nowrap}
+.gsum span{font-size:13px;color:var(--mute)}
+.cbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.cbar i{display:block;height:8px;border-radius:4px;background:var(--green)}
+.cbar em{font-style:normal;font-weight:700;white-space:nowrap}
+.gday{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute);margin:18px 2px 2px;text-transform:capitalize}
+.grow2{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);width:100%;text-align:start;min-height:56px}
+.grow2 .amt small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.net small{display:block;font-size:12px;font-weight:500}
+.net{gap:12px}.net span{flex:1}
 </style>
 </head>
 <body>
-<div class="wrap view" id="vContas">
+<div class="wrap view" id="vGastos">
+  <form class="quick" id="gform" autocomplete="off">
+    <label for="gval" class="ql">Quanto você gastou?</label>
+    <div class="money"><span>R$</span><input id="gval" inputmode="decimal" placeholder="0,00" enterkeyhint="done"></div>
+    <input id="gdesc" maxlength="80" placeholder="Com o quê? (opcional)" enterkeyhint="done">
+    <div class="chips" id="gcat" aria-label="Categoria"></div>
+    <div id="gdivW" hidden><label>Dividir com</label><div class="chips" id="gdiv" style="margin-top:0"></div>
+      <button type="button" class="sw" id="geu" aria-pressed="true" hidden><span><b>Eu também participo</b><small>Desligue se você só pagou a parte deles</small></span><span class="tg"></span></button>
+      <span class="hint" id="gprev"></span></div>
+    <div class="grow"><input id="gdata" type="date" aria-label="Data do gasto"><button class="save" id="ggo" type="submit">Lançar gasto</button></div>
+    <div class="err" id="gerr" role="status"></div>
+  </form>
+  <div class="top" style="margin-top:24px">
+    <button class="nav" id="gprevm" aria-label="Mês anterior">‹</button>
+    <div class="month" id="gmonth">—<small>gastos do dia a dia</small></div>
+    <button class="nav" id="gnextm" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="gsum"><div><span>Sua parte no mês</span><b id="gtot">R$ 0,00</b></div><div><span id="gcntL">Gastos</span><b id="gcnt">0</b></div></div>
+  <div id="gcats"></div>
+  <div id="glist"></div>
+</div>
+
+<div class="wrap view" id="vContas" hidden>
   <div class="top">
     <button class="nav" id="prev" aria-label="Mês anterior">‹</button>
     <div class="month" id="month">—<small>&nbsp;</small></div>
@@ -175,7 +229,7 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
     <div class="blk p"><div class="l">Falta pagar</div><div class="v" id="pv">R$ 0,00</div><div class="bar"><i id="pb" style="width:0"></i></div><div class="s" id="ps">—</div><div class="tt" id="pt"></div></div>
     <div class="blk r"><div class="l">Falta receber</div><div class="v" id="rv">R$ 0,00</div><div class="bar"><i id="rb" style="width:0"></i></div><div class="s" id="rs">—</div><div class="tt" id="rt"></div></div>
   </div>
-  <div class="net"><span>Sobra prevista no mês</span><b id="net">R$ 0,00</b></div>
+  <div class="net"><span>Sobra prevista no mês<small id="netg"></small></span><b id="net">R$ 0,00</b></div>
 
   <section class="p"><h2>A pagar <span id="pc"></span></h2><ul class="list" id="pl"></ul></section>
   <section class="r"><h2>A receber <span id="rc"></span></h2><ul class="list" id="rl"></ul></section>
@@ -215,7 +269,8 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 </div>
 
 <nav class="tabs" aria-label="Seções">
-  <button data-tab="vContas" aria-current="page"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Contas</button>
+  <button data-tab="vGastos" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15 15h3"/></svg>Gastos</button>
+  <button data-tab="vContas"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Contas</button>
   <button data-tab="vAgenda"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
   <button data-tab="vAmigos"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5.5"/></svg>Amigos<span class="dot" id="fdot" hidden></span></button>
   <button id="brefresh" aria-label="Atualizar informações"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span id="brefT">Atualizar</span></button>
@@ -278,6 +333,17 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
   </form>
 </div>
 
+<div class="ov" id="gov">
+  <div class="sheet">
+    <h3 id="gtitle">Gasto</h3>
+    <p class="sub" id="ginfo"></p>
+    <div class="err" id="gderr"></div>
+    <div class="acts"><button type="button" class="cancel" id="gclose">Fechar</button></div>
+    <button type="button" class="del" id="gdel">Excluir gasto</button>
+    <button type="button" class="del" id="gdel2" hidden>Excluir só o gasto (manter cobranças)</button>
+  </div>
+</div>
+
 <div class="ov" id="ov">
   <form class="sheet" id="form" autocomplete="off">
     <h3 id="ftitle">Nova conta</h3>
@@ -330,6 +396,7 @@ function clean(d){
 function local(set){try{if(set)localStorage.setItem('contas-v1',JSON.stringify(S));else return JSON.parse(localStorage.getItem('contas-v1')||'null')}catch(e){return null}}
 
 let SH=[],FR=[],EV=[],ME={nome:'',email:''};
+let GC={},GM=curM;
 function allItems(){return S.items.concat(SH.map(r=>{const mine=r.dono===uidU;return {...r.item,id:'s:'+r.id,t:mine?r.tipo_dono:(r.tipo_dono==='p'?'r':'p'),sh:r,ro:!mine,auto:false}}))}
 function visible(m){return allItems().filter(i=>i.from<=m&&(!i.to||i.to>=m))}
 function isPaid(m,id){if(String(id).startsWith('s:')){const r=SH.find(x=>'s:'+x.id===id);return !!(r&&r.paid&&r.paid[m])}return !!(S.paid[m]&&S.paid[m][id])}
@@ -376,8 +443,11 @@ function render(){
       <span class="amt">${esc(brl.format(val(M,i)))}</span></li>`}).join(''):`<li class="empty">${t==='p'?'Nenhuma conta neste mês. Toque em Adicionar para incluir aluguel, luz, cartão…':'Nada a receber neste mês. Inclua salário, reembolsos, etc.'}</li>`;
   }
   const P=vis.filter(i=>i.t==='p').reduce((s,i)=>s+val(M,i),0),R=vis.filter(i=>i.t==='r').reduce((s,i)=>s+val(M,i),0);
-  $('net').textContent=brl.format(R-P);
-  $('net').style.color=R-P<0?'var(--red)':'';
+  const G=gastoMes(M);
+  $('net').textContent=brl.format(R-P-G);
+  $('net').style.color=R-P-G<0?'var(--red)':'';
+  $('netg').textContent=G>0?'já descontando '+brl.format(G)+' de gastos do dia a dia':'';
+  if(uidU&&!GC[M]&&!render.busy){render.busy=1;loadGastos(M).finally(()=>render.busy=0)}
 }
 
 function save(){
@@ -466,7 +536,7 @@ function closeSheet(){$('ov').classList.remove('open');edit=null}
 $('add').onclick=()=>TAB==='vAgenda'?openEv(null):openSheet(null);
 $('fcancel').onclick=closeSheet;
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('eov').classList.remove('open')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();$('eov').classList.remove('open');$('gov').classList.remove('open')}});
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -587,7 +657,7 @@ $('lform').addEventListener('submit',async e=>{
     if(r2.error){$('lalt').click();m.textContent='Conta criada! Confirme pelo link no seu e-mail e depois entre aqui.'}
     return}
 });
-$('bout').onclick=async()=>{$('badm').hidden=true;if(rt){sb.removeChannel(rt);rt=null}if(dirty){clearTimeout(timer);await flush()}await sb.auth.signOut();try{localStorage.removeItem('contas-v1')}catch(e){}S={items:[],paid:{},ov:{}};SH=[];FR=[];EV=[];render();renderFriends();renderAgenda()};
+$('bout').onclick=async()=>{$('badm').hidden=true;if(rt){sb.removeChannel(rt);rt=null}if(dirty){clearTimeout(timer);await flush()}await sb.auth.signOut();try{localStorage.removeItem('contas-v1')}catch(e){}S={items:[],paid:{},ov:{}};SH=[];FR=[];EV=[];GC={};render();renderFriends();renderAgenda();renderGastos();setTab('vGastos')};
 
 async function pull(){
   const {data,error}=await sb.from('contas_estado').select('data').eq('user_id',uidU).maybeSingle();
@@ -629,10 +699,10 @@ $('bpush').onclick=async()=>{
 
 /* ===== carregar tudo ===== */
 async function loadShared(){const {data,error}=await sb.from('contas_compartilhadas').select('*');if(!error){SH=data||[];render()}}
-async function loadFriends(){const {data,error}=await sb.rpc('meus_amigos');if(error)return;FR=data||[];renderFriends();render();renderAgenda()}
+async function loadFriends(){const {data,error}=await sb.rpc('meus_amigos');if(error)return;FR=data||[];renderFriends();render();renderAgenda();renderGForm();renderGastos()}
 async function loadEvents(){const {data,error}=await sb.from('eventos').select('*,evento_participantes(user_id)');if(!error){EV=data||[];renderAgenda()}}
 async function loadMe(){const {data}=await sb.from('perfis').select('nome,email').eq('user_id',uidU).maybeSingle();if(data){ME=data;$('mynome').value=data.nome||'';$('myemail').textContent='Você entra como '+data.email}}
-function pullAll(){return Promise.all([pull(),loadShared(),loadFriends(),loadEvents(),loadMe()])}
+function pullAll(){return Promise.all([pull(),loadShared(),loadFriends(),loadEvents(),loadMe(),loadGastos(GM),GM!==M?loadGastos(M):null])}
 $('brefresh').onclick=async()=>{
   const b=$('brefresh');if(!uidU||b.classList.contains('spin'))return;
   b.classList.add('spin');$('brefT').textContent='Atualizando';
@@ -643,7 +713,7 @@ $('brefresh').onclick=async()=>{
 /* tempo real: atualiza sozinho quando algo muda */
 let rt=null,rtq=new Set(),rtT=null;
 function rtGo(k){rtq.add(k);clearTimeout(rtT);rtT=setTimeout(()=>{const q=rtq;rtq=new Set();
-  if(q.has('me')&&!dirty&&!writing)pull();if(q.has('sh'))loadShared();if(q.has('ev'))loadEvents();if(q.has('fr'))loadFriends()},400)}
+  if(q.has('me')&&!dirty&&!writing)pull();if(q.has('sh'))loadShared();if(q.has('ev'))loadEvents();if(q.has('fr'))loadFriends();if(q.has('g')){loadGastos(GM);if(M!==GM)loadGastos(M)}},400)}
 function startRealtime(){
   if(rt){sb.removeChannel(rt);rt=null}
   if(!uidU)return;
@@ -653,17 +723,19 @@ function startRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'eventos'},()=>rtGo('ev'))
     .on('postgres_changes',{event:'*',schema:'public',table:'evento_participantes'},()=>rtGo('ev'))
     .on('postgres_changes',{event:'*',schema:'public',table:'amizades'},()=>rtGo('fr'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'gastos',filter:'user_id=eq.'+uidU},()=>rtGo('g'))
     .subscribe();
 }
 setInterval(()=>{if(uidU&&document.visibilityState==='visible'&&!dirty&&!writing){loadShared();loadEvents();loadFriends()}},60000);
 
 /* ===== abas ===== */
-let TAB='vContas';
+let TAB='vGastos';
 function setTab(t){
-  TAB=t;for(const v of ['vContas','vAgenda','vAmigos'])$(v).hidden=v!==t;
+  TAB=t;for(const v of ['vGastos','vContas','vAgenda','vAmigos'])$(v).hidden=v!==t;
   for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-current',b.dataset.tab===t?'page':'false');
-  const f=$('add');f.hidden=t==='vAmigos';f.innerHTML=t==='vAgenda'?'<b>+</b> Compromisso':'<b>+</b> Adicionar';
+  const f=$('add');f.hidden=t==='vAmigos'||t==='vGastos';f.innerHTML=t==='vAgenda'?'<b>+</b> Compromisso':'<b>+</b> Adicionar';
   if(t==='vAgenda')renderAgenda();
+  if(t==='vGastos'){renderGForm();renderGastos()}
   window.scrollTo(0,0);
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)});
@@ -850,6 +922,102 @@ $('edel').onclick=async()=>{
   closeEv();loadEvents();
 };
 renderAgenda();renderFriends();
+
+
+/* ===== gastos do dia a dia ===== */
+const CATS=['Mercado','Comida','Transporte','Lazer','Casa','Saúde','Compras','Outros'];
+let gcat='',gdiv=new Set(),geu=true,gsel=null;
+const pval=t=>parseFloat(String(t).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+const todayStr=()=>ymd(new Date());
+function renderGForm(){
+  $('gcat').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${gcat===c}">${c}</button>`).join('');
+  const acc=FR.filter(f=>f.status==='aceita');
+  for(const u of [...gdiv])if(!acc.some(f=>f.amigo===u))gdiv.delete(u);
+  $('gdivW').hidden=!acc.length;
+  $('gdiv').innerHTML=acc.map(f=>`<button type="button" data-u="${esc(f.amigo)}" aria-pressed="${gdiv.has(f.amigo)}">${esc(fname(f))}</button>`).join('');
+  $('geu').hidden=!gdiv.size;$('geu').setAttribute('aria-pressed',geu);
+  gPreview();
+}
+function gPreview(){
+  const k=gdiv.size,p=$('gprev');if(!k){p.textContent='';return}
+  const v=pval($('gval').value);if(!(v>0)){p.textContent='Digite o valor para ver a divisão.';return}
+  const n=k+(geu?1:0),each=Math.floor(Math.round(v*100)/n)/100,who=[...gdiv].map(nameOf);
+  const lista=who.length>1?who.slice(0,-1).join(', ')+' e '+who.at(-1):who[0];
+  p.textContent=(geu?`Cada um fica com ${brl.format(each)}. `:'')+`${lista} ${k>1?'vão':'vai'} te pagar ${brl.format(each)}${k>1?' cada':''} — entra em Contas como a receber.`;
+}
+$('gcat').onclick=e=>{const b=e.target.closest('button');if(!b)return;gcat=gcat===b.dataset.c?'':b.dataset.c;renderGForm()};
+$('gdiv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;if(gdiv.has(u))gdiv.delete(u);else gdiv.add(u);renderGForm()};
+$('geu').onclick=()=>{geu=!geu;renderGForm()};
+$('gval').addEventListener('input',()=>{gPreview();$('gerr').textContent=''});
+$('gdata').value=todayStr();
+$('gform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=pval($('gval').value),er=$('gerr');
+  if(!(v>0))return er.textContent='Digite quanto você gastou.';
+  if(!uidU)return er.textContent='Entre na sua conta primeiro.';
+  const dividiu=gdiv.size>0,d=$('gdata').value||todayStr();
+  $('ggo').disabled=true;er.textContent='Lançando…';
+  const {error}=await sb.rpc('lancar_gasto',{p_valor:Math.round(v*100)/100,p_descricao:$('gdesc').value,p_categoria:gcat||null,p_data:d,p_amigos:[...gdiv],p_eu:geu});
+  $('ggo').disabled=false;
+  if(error){er.textContent=/amigos/.test(error.message||'')?'Só dá para dividir com quem é seu amigo.':'Não foi possível lançar. Verifique a internet.';return}
+  er.textContent=(dividiu?'Lançado e dividido! ':'Lançado! ')+brl.format(v);
+  $('gval').value='';$('gdesc').value='';gcat='';gdiv.clear();geu=true;$('gdata').value=todayStr();renderGForm();
+  document.activeElement&&document.activeElement.blur();
+  GM=d.slice(0,7);await loadGastos(GM);if(GM!==M)loadGastos(M);if(dividiu)loadShared();
+  setTimeout(()=>{if(er.textContent.startsWith('Lançado'))er.textContent=''},4000);
+});
+async function loadGastos(m){
+  if(!sb||!uidU)return;
+  const {data,error}=await sb.from('gastos').select('*').gte('data',m+'-01').lt('data',addM(m,1)+'-01').order('data',{ascending:false}).order('criado_em',{ascending:false});
+  if(error)return;GC[m]=data||[];
+  if(m===GM)renderGastos();if(m===M)render();
+}
+function gastoMes(m){return (GC[m]||[]).reduce((s,g)=>s+Number(g.parte),0)}
+function renderGastos(){
+  const mm=$('gmonth');mm.firstChild.nodeValue=mName(GM);
+  const L=GC[GM]||[],tot=L.reduce((s,g)=>s+Number(g.parte),0);
+  $('gtot').textContent=brl.format(tot);$('gcnt').textContent=L.length;$('gcntL').textContent=L.length===1?'Gasto lançado':'Gastos lançados';
+  const cat={};for(const g of L){const c=g.categoria||'Sem categoria';cat[c]=(cat[c]||0)+Number(g.parte)}
+  const C=Object.entries(cat).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),mx=C.length?C[0][1]:1;
+  $('gcats').innerHTML=C.length>1?C.map(([c,v])=>`<div class="cbar"><span>${esc(c)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><em>${esc(brl.format(v))}</em></div>`).join(''):'';
+  if(!L.length){$('glist').innerHTML='<p class="empty">Nenhum gasto neste mês. Digite o valor lá em cima e toque em Lançar gasto.</p>';return}
+  const by={};for(const g of L)(by[g.data]||(by[g.data]=[])).push(g);
+  const hoje=todayStr(),ontem=ymd(new Date(Date.now()-864e5));
+  $('glist').innerHTML=Object.keys(by).sort().reverse().map(d=>{
+    const [y,m,dd]=d.split('-').map(Number),lab=d===hoje?'Hoje':d===ontem?'Ontem':new Date(y,m-1,dd).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+    const st=by[d].reduce((s,g)=>s+Number(g.parte),0);
+    return `<div class="gday"><span>${esc(lab)}</span><span>${esc(brl.format(st))}</span></div>`+by[d].map(g=>{
+      const div=(g.divisoes||[]).map(x=>nameOf(x.amigo));
+      const sub=[g.descricao?g.categoria:'',div.length?'dividido com '+div.join(', '):''].filter(Boolean).join(' · ');
+      return `<button class="grow2" data-id="${esc(g.id)}"><span class="info" style="padding:0;min-height:0"><span class="nm">${esc(g.descricao||g.categoria||'Gasto')}</span>${sub?`<span class="sub">${esc(sub)}</span>`:''}</span><span class="amt">${esc(brl.format(Number(g.parte)))}${div.length?`<small>de ${esc(brl.format(Number(g.valor)))}</small>`:''}</span></button>`}).join('');
+  }).join('');
+}
+$('gprevm').onclick=()=>{GM=addM(GM,-1);renderGastos();loadGastos(GM)};
+$('gnextm').onclick=()=>{GM=addM(GM,1);renderGastos();loadGastos(GM)};
+$('glist').onclick=e=>{
+  const b=e.target.closest('.grow2');if(!b)return;
+  const g=(GC[GM]||[]).find(x=>x.id===b.dataset.id);if(!g)return;gsel=g;
+  const [y,m,dd]=g.data.split('-').map(Number),div=g.divisoes||[];
+  $('gtitle').textContent=g.descricao||g.categoria||'Gasto';
+  $('ginfo').textContent=new Date(y,m-1,dd).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+' · total '+brl.format(Number(g.valor))+' · sua parte '+brl.format(Number(g.parte))+(g.categoria?' · '+g.categoria:'')+(div.length?' · dividido com '+div.map(x=>nameOf(x.amigo)+' ('+brl.format(Number(x.valor))+')').join(', '):'');
+  $('gdel').textContent=div.length?'Excluir gasto e cancelar as cobranças':'Excluir gasto';$('gdel').dataset.c='';
+  $('gdel2').hidden=!div.length;$('gdel2').dataset.c='';$('gdel2').textContent='Excluir só o gasto (manter cobranças)';
+  $('gderr').textContent='';$('gov').classList.add('open');
+};
+const closeG=()=>{$('gov').classList.remove('open');gsel=null};
+$('gclose').onclick=closeG;
+$('gov').addEventListener('click',e=>{if(e.target===$('gov'))closeG()});
+async function delG(btn,com){
+  if(!gsel)return;
+  if(btn.dataset.c!=='1'){btn.dataset.c='1';btn.textContent='Toque de novo para confirmar';return}
+  const {error}=await sb.rpc('excluir_gasto',{p_id:gsel.id,p_com_divisoes:com});
+  if(error){$('gderr').textContent='Não foi possível excluir. Verifique a internet.';return}
+  const m=gsel.data.slice(0,7);closeG();await loadGastos(m);if(com)loadShared();
+}
+$('gdel').onclick=()=>delG($('gdel'),true);
+$('gdel2').onclick=()=>delG($('gdel2'),false);
+renderGForm();renderGastos();setTab('vGastos');
+if(location.hash==='#gasto')setTimeout(()=>$('gval').focus(),300);
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!window.supabase){$('status').textContent='Sem conexão — salvo só neste aparelho'}
