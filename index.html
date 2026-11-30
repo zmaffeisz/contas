@@ -116,6 +116,13 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 #login .alt{width:100%;min-height:44px;margin-top:8px;color:#fff;text-decoration:underline;font-weight:600}
 #login .msg{min-height:1.4em;margin-top:12px;font-weight:600;color:#fff}
 #login .msg.bad{color:#ffd6e0}
+#wait{display:none}#login.pend #lform{display:none}#login.pend #wait{display:block}
+.urow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.urow .em{flex:1 1 180px;font-weight:600;overflow-wrap:anywhere}
+.urow .st{font-size:13px;color:var(--mute);display:block;font-weight:500}
+.urow button{min-height:40px;padding:0 14px;border-radius:20px;font-weight:700;font-size:14px;background:var(--card)}
+.urow button.ok{background:var(--green);color:#fff}
+.urow button.no{color:var(--red)}
 </style>
 </head>
 <body>
@@ -136,7 +143,7 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
   <section class="r"><h2>A receber <span id="rc"></span></h2><ul class="list" id="rl"></ul></section>
 
   <div class="status" id="status">Carregando…</div>
-  <div class="foot"><button id="bpush" hidden>Ativar avisos de vencimento</button><button id="bout">Sair</button></div>
+  <div class="foot"><button id="badm" hidden>Cadastros</button><button id="bpush" hidden>Ativar avisos de vencimento</button><button id="bout">Sair</button></div>
 </div>
 
 <div id="login">
@@ -151,9 +158,23 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
     <button class="alt" type="button" id="lalt">Primeiro acesso? Criar conta</button>
     <div class="msg" id="lmsg"></div>
   </form>
+  <div class="box" id="wait">
+    <h1>Quase lá</h1>
+    <p id="wtxt">Seu cadastro foi enviado. Assim que for aprovado, é só abrir o app de novo.</p>
+    <button class="go" type="button" id="wre">Já fui aprovado</button>
+    <button class="alt" type="button" id="wout">Sair</button>
+  </div>
 </div>
 
 <button class="fab" id="add"><b>+</b> Adicionar</button>
+
+<div class="ov" id="aov">
+  <div class="sheet">
+    <h3>Cadastros</h3>
+    <div id="alist"></div>
+    <div class="acts"><button type="button" class="cancel" id="aclose">Fechar</button></div>
+  </div>
+</div>
 
 <div class="ov" id="ov">
   <form class="sheet" id="form" autocomplete="off">
@@ -363,7 +384,35 @@ const cached=local();if(cached)S=clean(cached);
 render();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const was=curM;now=new Date();curM=now.getFullYear()+'-'+pad(now.getMonth()+1);if(M===was)M=curM;render();if(uidU&&!dirty&&!writing)pull()}else if(dirty){clearTimeout(timer);flush()}});
 
-let signup=false;
+let signup=false,isAdmin=false;
+async function enter(u){
+  const {data:p,error}=await sb.from('perfis').select('aprovado,admin').eq('user_id',u).maybeSingle();
+  if(error){showLogin(true);$('lmsg').className='msg bad';$('lmsg').textContent='Sem conexão. Tente de novo.';return}
+  if(!p||!p.aprovado){
+    $('wtxt').textContent=p?'Seu cadastro foi enviado. Assim que for aprovado, é só tocar no botão abaixo ou abrir o app de novo.':'Seu cadastro não foi aprovado.';
+    $('login').classList.add('pend');showLogin(true);return}
+  $('login').classList.remove('pend');showLogin(false);$('lmsg').textContent='';
+  uidU=u;isAdmin=!!p.admin;
+  pull();pushState();if(isAdmin)loadUsers();
+}
+$('wre').onclick=async()=>{const {data}=await sb.auth.getSession();if(data.session)enter(data.session.user.id)};
+$('wout').onclick=()=>sb.auth.signOut();
+async function loadUsers(){
+  const {data}=await sb.from('perfis').select('user_id,email,aprovado,criado_em').neq('user_id',uidU).order('criado_em');
+  const L=data||[],pend=L.filter(x=>!x.aprovado).length;
+  const b=$('badm');b.hidden=false;b.textContent=pend?'Cadastros ('+pend+' aguardando)':'Cadastros';
+  $('alist').innerHTML=L.length?L.map(x=>`<div class="urow" data-id="${esc(x.user_id)}"><span class="em">${esc(x.email)}<span class="st">${x.aprovado?'aprovado':'aguardando aprovação'}</span></span>${x.aprovado?'<button data-a="block">Bloquear</button>':'<button class="ok" data-a="ok">Aprovar</button><button class="no" data-a="no">Recusar</button>'}</div>`).join(''):'<p class="sub">Ninguém se cadastrou ainda. Mande o link do app para a pessoa e peça para tocar em "Criar conta".</p>';
+}
+$('badm').onclick=()=>{loadUsers();$('aov').classList.add('open')};
+$('aclose').onclick=()=>$('aov').classList.remove('open');
+$('aov').addEventListener('click',e=>{if(e.target===$('aov'))$('aov').classList.remove('open')});
+$('alist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('.urow').dataset.id,a=b.dataset.a;b.disabled=true;
+  if(a==='no'){if(b.dataset.c!=='1'){b.dataset.c='1';b.disabled=false;b.textContent='Confirmar recusa';return}await sb.from('perfis').delete().eq('user_id',id)}
+  else await sb.from('perfis').update({aprovado:a==='ok'}).eq('user_id',id);
+  loadUsers();
+});
 function showLogin(on){$('login').classList.toggle('open',on)}
 $('lalt').onclick=()=>{signup=!signup;$('lgo').textContent=signup?'Criar conta':'Entrar';$('lalt').textContent=signup?'Já tenho conta. Entrar':'Primeiro acesso? Criar conta';$('lsub').textContent=signup?'Escolha um e-mail e uma senha (mínimo 6 caracteres).':'Entre com seu e-mail e senha.';$('lpass').autocomplete=signup?'new-password':'current-password';$('lmsg').textContent=''};
 $('lform').addEventListener('submit',async e=>{
@@ -378,7 +427,7 @@ $('lform').addEventListener('submit',async e=>{
     if(r2.error){$('lalt').click();m.textContent='Conta criada! Confirme pelo link no seu e-mail e depois entre aqui.'}
     return}
 });
-$('bout').onclick=async()=>{if(dirty){clearTimeout(timer);await flush()}await sb.auth.signOut();try{localStorage.removeItem('contas-v1')}catch(e){}S={items:[],paid:{},ov:{}};render()};
+$('bout').onclick=async()=>{$('badm').hidden=true;if(dirty){clearTimeout(timer);await flush()}await sb.auth.signOut();try{localStorage.removeItem('contas-v1')}catch(e){}S={items:[],paid:{},ov:{}};render()};
 
 async function pull(){
   const {data,error}=await sb.from('contas_estado').select('data').eq('user_id',uidU).maybeSingle();
@@ -424,8 +473,9 @@ else{
   sb.auth.onAuthStateChange((ev,session)=>{
     const u=session&&session.user?session.user.id:null;
     if(u===uidU)return;
-    uidU=u;showLogin(!u);
-    if(u){pull();pushState()}else{$('bpush').hidden=true}
+    uidU=null;
+    if(!u){showLogin(true);$('login').classList.remove('pend');$('bpush').hidden=true;$('badm').hidden=true;return}
+    setTimeout(()=>enter(u),0);
   });
   sb.auth.getSession().then(({data})=>{if(!data.session)showLogin(true)});
 }
