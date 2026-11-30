@@ -373,7 +373,10 @@ $('lform').addEventListener('submit',async e=>{
   const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
   $('lgo').disabled=false;
   if(r.error){m.className='msg bad';const t=r.error.message||'';m.textContent=/Invalid login/i.test(t)?'E-mail ou senha incorretos.':/not confirmed/i.test(t)?'Confirme seu e-mail pelo link que enviamos e tente de novo.':/Cadastro fechado|Database error/i.test(t)?'Cadastro fechado: este app já tem dono.':/rate limit/i.test(t)?'Muitas tentativas. Aguarde alguns minutos.':/fetch|network/i.test(t)?'Sem conexão com a internet.':'Não deu certo: '+t;return}
-  if(signup&&!r.data.session){m.textContent='Conta criada! Abra o e-mail de confirmação, toque no link e depois entre aqui.';$('lalt').click();m.textContent='Conta criada! Confirme pelo link no seu e-mail e depois entre aqui.';return}
+  if(signup&&!r.data.session){
+    const r2=await sb.auth.signInWithPassword({email,password});
+    if(r2.error){$('lalt').click();m.textContent='Conta criada! Confirme pelo link no seu e-mail e depois entre aqui.'}
+    return}
 });
 $('bout').onclick=async()=>{if(dirty){clearTimeout(timer);await flush()}await sb.auth.signOut();try{localStorage.removeItem('contas-v1')}catch(e){}S={items:[],paid:{},ov:{}};render()};
 
