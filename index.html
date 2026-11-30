@@ -436,26 +436,43 @@ function render(){
   mm.querySelector('small').textContent=M===curM?'este mês':(M<curM?'mês passado':'mês futuro');
   const rank=i=>i.auto?2:isPaid(M,i.id)?3:1;
   const vis=visible(M).sort((a,b)=>rank(a)-rank(b)||a.d-b.d||a.n.localeCompare(b.n));
+  // contas em aberto de meses que já acabaram acompanham o mês exibido
+  const lim=[addM(M,-1),addM(curM,-1)].sort()[0],OD=[];
+  for(const i of allItems()){
+    if(i.auto)continue;
+    let k=i.from;const end=i.to&&i.to<lim?i.to:lim;
+    if(diffM(k,end)>36)k=addM(end,-36);
+    for(;k<=end;k=addM(k,1))if(!isPaid(k,i.id))OD.push({i,k});
+  }
+  OD.sort((a,b)=>a.k.localeCompare(b.k)||a.i.d-b.i.d);
+  render.od={p:0,r:0};
   for(const t of ['p','r']){
     const L=vis.filter(i=>i.t===t), man=L.filter(i=>!i.auto), au=L.filter(i=>i.auto);
+    const O=OD.filter(o=>o.i.t===t),oV=O.reduce((s,o)=>s+val(o.k,o.i),0);render.od[t]=oV;
     const tot=L.reduce((s,i)=>s+val(M,i),0), dn=man.filter(i=>isPaid(M,i.id));
     const left=man.reduce((s,i)=>s+val(M,i),0)-dn.reduce((s,i)=>s+val(M,i),0);
     const auV=au.reduce((s,i)=>s+val(M,i),0);
-    $(t+'v').textContent=brl.format(left);
+    $(t+'v').textContent=brl.format(left+oV);
     $(t+'b').style.width=(man.length?dn.length/man.length*100:(L.length?100:0))+'%';
-    $(t+'s').textContent=!L.length?'nenhuma ainda':(man.length?dn.length+' de '+man.length+(t==='p'?' pagas':' recebidas'):'nada a marcar')+(au.length?' · '+brl.format(auV)+' automático':'');
+    $(t+'s').textContent=!L.length?(O.length?O.length+(O.length>1?' atrasadas':' atrasada')+' de meses anteriores':'nenhuma ainda'):(man.length?dn.length+' de '+man.length+(t==='p'?' pagas':' recebidas'):'nada a marcar')+(au.length?' · '+brl.format(auV)+' automático':'')+(O.length?' · '+O.length+(O.length>1?' atrasadas':' atrasada'):'');
     $(t+'c').textContent='';
     $(t+'t').innerHTML=(t==='p'?'Despesa total do mês':'Receita total do mês')+'<b>'+esc(brl.format(tot))+'</b>';
-    $(t+'l').innerHTML=L.length?L.map(i=>{const s=subText(i,M),on=done(M,i);return `<li class="row${on?' on':''}${i.auto?' au':''}" data-id="${esc(i.id)}">
+    const mAbr=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'/'+y};
+    const oHtml=O.map(({i,k})=>`<li class="row" data-id="${esc(i.id)}" data-m="${k}">
+      <button class="chk" data-act="tog" aria-label="Marcar ${esc(i.n)} de ${esc(mAbr(k))}"><i>${CHECK}</i></button>
+      <button class="info" data-act="goto"><span class="nm">${esc(i.n)}</span><span class="sub late"><span class="tag" style="background:var(--red);color:#fff">atrasada · ${esc(mAbr(k))}</span>${i.sh?'<span class="tag">'+esc(i.ro?'de '+nameOf(i.sh.dono):'com '+nameOf(i.sh.amigo))+'</span>':''}${t==='p'?'venceu':'era'} dia ${Math.min(i.d,daysIn(k))}/${k.slice(5)}</span></button>
+      <span class="amt">${esc(brl.format(val(k,i)))}</span></li>`).join('');
+    $(t+'l').innerHTML=oHtml+(L.length?L.map(i=>{const s=subText(i,M),on=done(M,i);return `<li class="row${on?' on':''}${i.auto?' au':''}" data-id="${esc(i.id)}">
       ${i.auto?`<span class="chk a" aria-label="Automático"><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 5v4h4M4 13a8 8 0 0 0 14.5 4.5M20 19v-4h-4"/></svg></i></span>`:`<button class="chk" data-act="tog" aria-label="${on?'Desmarcar':'Marcar'} ${esc(i.n)}"><i>${CHECK}</i></button>`}
       <button class="info" data-act="edit"><span class="nm">${esc(i.n)}</span><span class="sub${s.late?' late':''}">${i.sh?'<span class="tag">'+esc(i.ro?'de '+nameOf(i.sh.dono):'com '+nameOf(i.sh.amigo))+'</span>':''}${s.auto?'<span class="tag">automático</span>':''}${esc(s.t)}</span></button>
-      <span class="amt">${esc(brl.format(val(M,i)))}</span></li>`}).join(''):`<li class="empty">${t==='p'?'Nenhuma conta neste mês. Toque em Adicionar para incluir aluguel, luz, cartão…':'Nada a receber neste mês. Inclua salário, reembolsos, etc.'}</li>`;
+      <span class="amt">${esc(brl.format(val(M,i)))}</span></li>`}).join(''):(O.length?'':`<li class="empty">${t==='p'?'Nenhuma conta neste mês. Toque em Adicionar para incluir aluguel, luz, cartão…':'Nada a receber neste mês. Inclua salário, reembolsos, etc.'}</li>`));
   }
   const P=vis.filter(i=>i.t==='p').reduce((s,i)=>s+val(M,i),0),R=vis.filter(i=>i.t==='r').reduce((s,i)=>s+val(M,i),0);
   const G=gastoMes(M);
-  $('net').textContent=brl.format(R-P-G);
-  $('net').style.color=R-P-G<0?'var(--red)':'';
-  $('netg').textContent=G>0?'já descontando '+brl.format(G)+' de gastos do dia a dia':'';
+  const oP=render.od.p,oR=render.od.r,NET=R-P-G-oP+oR;
+  $('net').textContent=brl.format(NET);
+  $('net').style.color=NET<0?'var(--red)':'';
+  $('netg').textContent=[G>0?'já descontando '+brl.format(G)+' de gastos do dia a dia':'',oP||oR?'inclui atrasadas'+(oP?' a pagar ('+brl.format(oP)+')':'')+(oP&&oR?' e':'')+(oR?' a receber ('+brl.format(oR)+')':''):''].filter(Boolean).join(' · ');
   if(uidU&&!GC[M]&&!render.busy){render.busy=1;loadGastos(M).finally(()=>render.busy=0)}
 }
 
@@ -475,19 +492,20 @@ async function flush(){
 /* list actions */
 for(const t of ['p','r'])$(t+'l').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  const id=b.closest('.row').dataset.id;
-  if(b.dataset.act==='tog'&&id.startsWith('s:')){toggleShared(id);return}
+  const row=b.closest('.row'),id=row.dataset.id,mm=row.dataset.m||M;
+  if(b.dataset.act==='goto'){M=mm;render();window.scrollTo(0,0);$('status').textContent='Mostrando '+mName(mm)+'. Use › para voltar.';return}
+  if(b.dataset.act==='tog'&&id.startsWith('s:')){toggleShared(id,mm);return}
   if(b.dataset.act==='tog'){
-    const p=S.paid[M]||(S.paid[M]={});
+    const p=S.paid[mm]||(S.paid[mm]={});
     if(p[id])delete p[id];else p[id]=1;
-    if(!Object.keys(p).length)delete S.paid[M];
+    if(!Object.keys(p).length)delete S.paid[mm];
     save();
   }else openSheet(allItems().find(i=>i.id===id));
 });
-async function toggleShared(id){
+async function toggleShared(id,mm=M){
   const r=SH.find(x=>'s:'+x.id===id);if(!r)return;
-  const on=!(r.paid&&r.paid[M]),old=r.paid;r.paid={...(r.paid||{})};if(on)r.paid[M]=1;else delete r.paid[M];render();
-  const {data,error}=await sb.rpc('marcar_compartilhada',{p_id:r.id,p_mes:M,p_pago:on});
+  const on=!(r.paid&&r.paid[mm]),old=r.paid;r.paid={...(r.paid||{})};if(on)r.paid[mm]=1;else delete r.paid[mm];render();
+  const {data,error}=await sb.rpc('marcar_compartilhada',{p_id:r.id,p_mes:mm,p_pago:on});
   if(error){r.paid=old;render();$('status').textContent='Não foi possível marcar — verifique a internet'}else if(data)r.paid=data;
 }
 $('prev').onclick=()=>{M=addM(M,-1);render()};
