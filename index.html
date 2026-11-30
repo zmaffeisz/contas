@@ -263,8 +263,10 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
     <div class="two" id="etimes"><div><label for="es">Começa</label><input id="es" type="time"></div><div><label for="ee">Termina</label><input id="ee" type="time"></div></div>
     <label>Repete</label>
     <div class="seg" id="erep" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-v="n">Não</button><button type="button" data-v="s">Semana</button><button type="button" data-v="m">Mês</button><button type="button" data-v="a">Ano</button></div>
-    <label for="eav">Aviso no celular</label>
-    <select id="eav"></select>
+    <label>Avisos no celular <span style="font-weight:500">· marque quantos quiser</span></label>
+    <div class="chips" id="eavs"></div>
+    <div class="inl" id="eavc" style="margin-top:10px"><span class="sub" style="flex:none">Outro:</span><input id="eavn" inputmode="numeric" maxlength="3" placeholder="3" aria-label="Quantidade" style="width:72px;flex:none"><select id="eavu" aria-label="Unidade" style="flex:1"></select><button type="button" id="eavadd" style="background:var(--card);color:var(--ink)">Incluir</button></div>
+    <span class="hint" id="eavh"></span>
     <label for="eloc">Local</label>
     <input id="eloc" maxlength="120" placeholder="Opcional">
     <div id="efrW"><label>Com quem</label><div class="chips" id="efr"></div><span class="hint" id="efrH"></span></div>
@@ -753,11 +755,37 @@ $('anext').onclick=()=>{AM=addM(AM,1);SD=AM+'-01';renderAgenda()};
 $('dlist').onclick=e=>{const b=e.target.closest('.ev');if(b)openEv(EV.find(x=>x.id===b.dataset.id))};
 
 let eedit=null,eall=false,erep='n',efr=new Set();
-const AV_T=[['','Sem aviso'],['0','Na hora'],['15','15 min antes'],['30','30 min antes'],['60','1 hora antes'],['1440','1 dia antes']];
-const AV_D=[['','Sem aviso'],['-540','No dia, às 9h'],['900','1 dia antes, às 9h']];
-function fillAv(v){const o=eall?AV_D:AV_T;$('eav').innerHTML=o.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('eav').value=o.some(x=>x[0]===v)?v:(eall?'-540':'30')}
+const AV_T=[0,15,30,60,120,1440,2880,10080];
+const AV_D=[-540,900,2340,9540];
+let eav=new Set();
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+function avLabel(v){
+  if(eall){if(v===-540)return 'No dia, 9h';const d=(v+540)/1440;return (d%7===0?plural(d/7,'semana','semanas'):plural(d,'dia','dias'))+' antes, 9h'}
+  if(v===0)return 'Na hora';
+  if(v%10080===0)return plural(v/10080,'semana','semanas')+' antes';
+  if(v%1440===0)return plural(v/1440,'dia','dias')+' antes';
+  if(v%60===0)return plural(v/60,'hora','horas')+' antes';
+  return v+' min antes';
+}
+function renderAv(){
+  const base=eall?AV_D:AV_T,all=[...new Set([...base,...eav])].sort((a,b)=>a-b);
+  $('eavs').innerHTML=all.map(v=>`<button type="button" data-v="${v}" aria-pressed="${eav.has(v)}">${esc(avLabel(v))}</button>`).join('');
+  const uo=eall?[['d','dias antes'],['w','semanas antes']]:[['m','min antes'],['h','horas antes'],['d','dias antes'],['w','semanas antes']],ku=$('eavu').value;
+  $('eavu').innerHTML=uo.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');$('eavu').value=uo.some(x=>x[0]===ku)?ku:(eall?'d':'d');
+  const L=[...eav].sort((a,b)=>b-a).map(avLabel);
+  $('eavh').textContent=L.length?'Vai avisar: '+(L.length>1?L.slice(0,-1).join(', ')+' e '+L.at(-1):L[0]).toLowerCase()+'.':'Sem aviso no celular.';
+}
+$('eavs').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const v=+b.dataset.v;if(eav.has(v))eav.delete(v);else{if(eav.size>=8)return;eav.add(v)}renderAv()};
+$('eavadd').onclick=()=>{
+  const n=parseInt($('eavn').value,10),u=$('eavu').value;
+  if(!(n>=1&&n<=999))return $('eavh').textContent='Digite um número de 1 a 999.';
+  let v=eall?(u==='w'?n*7:n)*1440-540:n*({m:1,h:60,d:1440,w:10080}[u]);
+  if(v>86400)return $('eavh').textContent='O aviso pode ser no máximo 60 dias antes.';
+  if(eav.size>=8)return $('eavh').textContent='No máximo 8 avisos por compromisso.';
+  eav.add(v);$('eavn').value='';renderAv();
+};
 function setAll(){$('eall').setAttribute('aria-pressed',eall);$('etimes').hidden=eall}
-$('eall').onclick=()=>{eall=!eall;setAll();fillAv($('eav').value)};
+$('eall').onclick=()=>{eall=!eall;setAll();eav=new Set([eall?-540:30]);renderAv()};
 $('erep').onclick=e=>{const b=e.target.closest('button');if(b){erep=b.dataset.v;setSeg($('erep'),erep)}};
 $('efr').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=b.dataset.u;if(efr.has(u))efr.delete(u);else efr.add(u);b.setAttribute('aria-pressed',efr.has(u))};
 function openEv(ev){
@@ -769,7 +797,7 @@ function openEv(ev){
   eall=ev?!!ev.dia_inteiro:false;setAll();
   $('es').value=ev&&!ev.dia_inteiro?hm(s):'09:00';$('ee').value=ev&&ev.fim&&!ev.dia_inteiro?hm(new Date(ev.fim)):'';
   erep=ev?ev.repete:'n';setSeg($('erep'),erep);
-  fillAv(ev?(ev.aviso_min==null?'':String(ev.aviso_min)):(eall?'-540':'30'));
+  eav=new Set(ev?(ev.avisos&&ev.avisos.length?ev.avisos:(ev.aviso_min!=null?[ev.aviso_min]:[])):[eall?-540:30]);renderAv();
   $('eloc').value=ev&&ev.local||'';$('enotes').value=ev&&ev.notas||'';
   const ps=ev?(ev.evento_participantes||[]).map(p=>p.user_id):[];
   efr=new Set(ps.filter(u=>u!==uidU));
@@ -780,7 +808,7 @@ function openEv(ev){
     $('efr').innerHTML=acc.map(f=>`<button type="button" data-u="${esc(f.amigo)}" aria-pressed="${efr.has(f.amigo)}">${esc(fname(f))}</button>`).join('')+extra.map(u=>`<button type="button" data-u="${esc(u)}" aria-pressed="true">${esc(nameOf(u))}</button>`).join('');
     $('efrW').hidden=!acc.length&&!extra.length}
   $('efrH').textContent=ro?'':'O compromisso aparece também na agenda de quem você marcar.';
-  for(const el of $('eform').querySelectorAll('input,select,textarea,.sw,#erep button'))el.disabled=ro;
+  for(const el of $('eform').querySelectorAll('input,select,textarea,.sw,#erep button,#eavs button,#eavadd'))el.disabled=ro;
   $('esave').hidden=ro;$('esave').disabled=false;$('ecancel').textContent=ro?'Fechar':'Cancelar';
   $('edel').hidden=!ev;$('edel').textContent=ro?'Sair deste compromisso':'Excluir';$('edel').dataset.c='';
   $('eerr').textContent='';$('eov').classList.add('open');
@@ -798,8 +826,7 @@ $('eform').addEventListener('submit',async e=>{
   if(eall)ini=new Date(d+'T00:00');
   else{if(!$('es').value)return er.textContent='Informe o horário de início.';ini=new Date(d+'T'+$('es').value);
     if($('ee').value){fim=new Date(d+'T'+$('ee').value);if(fim<=ini)return er.textContent='O horário de término precisa ser depois do início.'}}
-  const av=$('eav').value;
-  const row={titulo:t,inicio:ini.toISOString(),fim:fim?fim.toISOString():null,dia_inteiro:eall,local:$('eloc').value.trim()||null,notas:$('enotes').value.trim()||null,repete:erep,aviso_min:av===''?null:parseInt(av,10)};
+  const row={titulo:t,inicio:ini.toISOString(),fim:fim?fim.toISOString():null,dia_inteiro:eall,local:$('eloc').value.trim()||null,notas:$('enotes').value.trim()||null,repete:erep,aviso_min:null,avisos:[...eav].sort((a,b)=>b-a)};
   $('esave').disabled=true;er.textContent='Salvando…';
   const fail=()=>{$('esave').disabled=false;er.textContent='Não foi possível salvar. Verifique a internet.'};
   let id;
