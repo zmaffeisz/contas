@@ -383,7 +383,7 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 </div>
 
 <div class="ov" id="lov">
-  <form class="sheet" id="lform" autocomplete="off">
+  <form class="sheet" id="lsform" autocomplete="off">
     <h3 id="ltitle">Nova lista</h3>
     <p class="sub" id="lby" hidden></p>
     <div id="lnomeW"><label for="lnome">Nome da lista</label><input id="lnome" maxlength="40" placeholder="Ex.: Mercado, Farmácia, Casa"></div>
@@ -1214,7 +1214,7 @@ const closeL=()=>{$('lov').classList.remove('open');ledit=null};
 $('lcancel').onclick=closeL;
 $('lov').addEventListener('click',e=>{if(e.target===$('lov'))closeL()});
 $('lfr').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;if(lfr.has(u))lfr.delete(u);else lfr.add(u);b.setAttribute('aria-pressed',lfr.has(u))};
-$('lform').addEventListener('submit',async e=>{
+$('lsform').addEventListener('submit',async e=>{
   e.preventDefault();const nome=$('lnome').value.trim();if(!nome)return $('lerr').textContent='Dê um nome para a lista.';
   $('lsave').disabled=true;
   let l=ledit;
