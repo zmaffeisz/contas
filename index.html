@@ -174,6 +174,13 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
 .quick .chips{margin-top:10px}
 .quick .chips button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
 .quick .chips button[aria-pressed=true]{background:#fff;color:#00754b}
+.quick .seg{background:rgba(255,255,255,.16)}
+.quick .seg button{color:#fff}
+.quick .seg button.sel{background:#fff;color:#00754b}
+.gvr{display:flex;align-items:center;gap:10px;margin-top:10px}
+.gvr span{flex:1;font-weight:700}
+.gvr input{flex:0 0 46%;background:rgba(255,255,255,.16);border-color:transparent;color:#fff;font-weight:700}
+.gvr input::placeholder{color:rgba(255,255,255,.6)}
 .quick .sw{background:rgba(255,255,255,.16);color:#fff;margin-top:10px}
 .quick .sw small,.quick .hint{color:rgba(255,255,255,.85)}
 .quick .sw[aria-pressed=true] .tg{background:#04140d}
@@ -203,6 +210,8 @@ input{width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);b
     <input id="gdesc" maxlength="80" placeholder="Com o quê? (opcional)" enterkeyhint="done">
     <div class="chips" id="gcat" aria-label="Categoria"></div>
     <div id="gdivW" hidden><label>Dividir com</label><div class="chips" id="gdiv" style="margin-top:0"></div>
+      <div class="seg" id="gmode" hidden style="margin-top:12px"><button type="button" data-v="i">Partes iguais</button><button type="button" data-v="d">Valores diferentes</button></div>
+      <div id="gvals" hidden></div>
       <button type="button" class="sw" id="geu" aria-pressed="true" hidden><span><b>Eu também participo</b><small>Desligue se você só pagou a parte deles</small></span><span class="tg"></span></button>
       <span class="hint" id="gprev"></span></div>
     <div class="grow"><input id="gdata" type="date" aria-label="Data do gasto"><button class="save" id="ggo" type="submit">Lançar gasto</button></div>
@@ -926,7 +935,7 @@ renderAgenda();renderFriends();
 
 /* ===== gastos do dia a dia ===== */
 const CATS=['Mercado','Comida','Transporte','Lazer','Casa','Saúde','Compras','Outros'];
-let gcat='',gdiv=new Set(),geu=true,gsel=null;
+let gcat='',gdiv=new Set(),geu=true,gsel=null,gmode='i',gv={};
 const pval=t=>parseFloat(String(t).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
 const todayStr=()=>ymd(new Date());
 function renderGForm(){
@@ -935,12 +944,23 @@ function renderGForm(){
   for(const u of [...gdiv])if(!acc.some(f=>f.amigo===u))gdiv.delete(u);
   $('gdivW').hidden=!acc.length;
   $('gdiv').innerHTML=acc.map(f=>`<button type="button" data-u="${esc(f.amigo)}" aria-pressed="${gdiv.has(f.amigo)}">${esc(fname(f))}</button>`).join('');
-  $('geu').hidden=!gdiv.size;$('geu').setAttribute('aria-pressed',geu);
+  $('gmode').hidden=!gdiv.size;setSeg($('gmode'),gmode);
+  $('geu').hidden=!gdiv.size||gmode==='d';$('geu').setAttribute('aria-pressed',geu);
+  const show=gdiv.size&&gmode==='d';$('gvals').hidden=!show;
+  if(show){const want=[...gdiv].join(',');if($('gvals').dataset.k!==want){$('gvals').dataset.k=want;
+    $('gvals').innerHTML=[...gdiv].map(u=>`<div class="gvr"><span>${esc(nameOf(u))} vai te pagar</span><input inputmode="decimal" data-u="${esc(u)}" placeholder="R$ 0,00" value="${esc(gv[u]||'')}" aria-label="Quanto ${esc(nameOf(u))} vai te pagar"></div>`).join('')}}
+  else $('gvals').dataset.k='';
   gPreview();
 }
 function gPreview(){
   const k=gdiv.size,p=$('gprev');if(!k){p.textContent='';return}
   const v=pval($('gval').value);if(!(v>0)){p.textContent='Digite o valor para ver a divisão.';return}
+  if(gmode==='d'){
+    const vals=[...gdiv].map(u=>pval(gv[u]||'')),sum=vals.reduce((s,x)=>s+(x>0?x:0),0);
+    if(sum>v+0.001){p.textContent='A soma das partes ('+brl.format(sum)+') passa do total ('+brl.format(v)+').';return}
+    p.textContent=(vals.some(x=>!(x>0))?'Preencha quanto cada um vai te pagar. ':'')+'Sua parte: '+brl.format(Math.max(0,v-sum))+'. O que cada um vai te pagar entra em Contas como a receber.';
+    return;
+  }
   const n=k+(geu?1:0),each=Math.floor(Math.round(v*100)/n)/100,who=[...gdiv].map(nameOf);
   const lista=who.length>1?who.slice(0,-1).join(', ')+' e '+who.at(-1):who[0];
   p.textContent=(geu?`Cada um fica com ${brl.format(each)}. `:'')+`${lista} ${k>1?'vão':'vai'} te pagar ${brl.format(each)}${k>1?' cada':''} — entra em Contas como a receber.`;
@@ -948,6 +968,8 @@ function gPreview(){
 $('gcat').onclick=e=>{const b=e.target.closest('button');if(!b)return;gcat=gcat===b.dataset.c?'':b.dataset.c;renderGForm()};
 $('gdiv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;if(gdiv.has(u))gdiv.delete(u);else gdiv.add(u);renderGForm()};
 $('geu').onclick=()=>{geu=!geu;renderGForm()};
+$('gmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;gmode=b.dataset.v;renderGForm()};
+$('gvals').addEventListener('input',e=>{const i=e.target.closest('input');if(!i)return;gv[i.dataset.u]=i.value;gPreview()});
 $('gval').addEventListener('input',()=>{gPreview();$('gerr').textContent=''});
 $('gdata').value=todayStr();
 $('gform').addEventListener('submit',async e=>{
@@ -956,12 +978,18 @@ $('gform').addEventListener('submit',async e=>{
   if(!(v>0))return er.textContent='Digite quanto você gastou.';
   if(!uidU)return er.textContent='Entre na sua conta primeiro.';
   const dividiu=gdiv.size>0,d=$('gdata').value||todayStr();
+  let vals=null;
+  if(dividiu&&gmode==='d'){
+    vals=[...gdiv].map(u=>Math.round(pval(gv[u]||'')*100)/100);
+    if(vals.some(x=>!(x>0)))return er.textContent='Preencha quanto cada um vai te pagar.';
+    if(vals.reduce((s,x)=>s+x,0)>v+0.001)return er.textContent='A soma das partes passa do total.';
+  }
   $('ggo').disabled=true;er.textContent='Lançando…';
-  const {error}=await sb.rpc('lancar_gasto',{p_valor:Math.round(v*100)/100,p_descricao:$('gdesc').value,p_categoria:gcat||null,p_data:d,p_amigos:[...gdiv],p_eu:geu});
+  const {error}=await sb.rpc('lancar_gasto',{p_valor:Math.round(v*100)/100,p_descricao:$('gdesc').value,p_categoria:gcat||null,p_data:d,p_amigos:[...gdiv],p_eu:geu,p_valores:vals});
   $('ggo').disabled=false;
-  if(error){er.textContent=/amigos/.test(error.message||'')?'Só dá para dividir com quem é seu amigo.':'Não foi possível lançar. Verifique a internet.';return}
+  if(error){er.textContent=/soma/.test(error.message||'')?'A soma das partes passa do total.':/amigos/.test(error.message||'')?'Só dá para dividir com quem é seu amigo.':'Não foi possível lançar. Verifique a internet.';return}
   er.textContent=(dividiu?'Lançado e dividido! ':'Lançado! ')+brl.format(v);
-  $('gval').value='';$('gdesc').value='';gcat='';gdiv.clear();geu=true;$('gdata').value=todayStr();renderGForm();
+  $('gval').value='';$('gdesc').value='';gcat='';gdiv.clear();geu=true;gmode='i';gv={};$('gdata').value=todayStr();renderGForm();
   document.activeElement&&document.activeElement.blur();
   GM=d.slice(0,7);await loadGastos(GM);if(GM!==M)loadGastos(M);if(dividiu)loadShared();
   setTimeout(()=>{if(er.textContent.startsWith('Lançado'))er.textContent=''},4000);
